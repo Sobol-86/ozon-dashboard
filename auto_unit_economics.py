@@ -803,18 +803,20 @@ def main():
         months = [date.today().strftime("%Y-%m")]
 
     costs = load_costs()
-    prices_by_sku = load_prices()
-    prices_by_offer = {norm_sku(k): v for k, v in prices_by_sku.items()}
-
     sku_to_offer = build_sku_to_offer()
     types = fetch_types()
 
+    # Главный источник цен — API Ozon, актуально на сегодня
     try:
-        api_prices = fetch_limit_prices_from_api()
-        for sku, p in api_prices.items():
-            prices_by_sku.setdefault(sku, p)
+        prices_by_sku = fetch_limit_prices_from_api()
     except Exception as e:
         print("Не удалось получить цены из API:", e)
+        prices_by_sku = {}
+
+    # Excel — только как запасной вариант, если API ничего не вернул
+    if not prices_by_sku:
+        print("API не вернул цены — пробуем Excel как запасной вариант")
+        prices_by_sku = load_prices()
 
     for month_str in months:
         print(f"\n########## {month_str} ##########")
